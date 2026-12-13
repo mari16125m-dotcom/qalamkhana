@@ -1,0 +1,6 @@
+services:
+  - type: web
+    runtime: static
+    name: qalamkhana
+    staticPublishPath: .
+    buildCommand: echo "no build"
