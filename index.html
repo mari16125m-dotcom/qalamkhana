@@ -416,7 +416,7 @@ var BUILTIN = ['FreeSerif Urdu'];
 var customFonts = {};   /* family -> {faces:[...records]} */
 var FALLBACK = '"FreeSerif Urdu", serif';
 var K_FALL = ', "Noto Nastaliq Urdu", "Noto Naskh Arabic", "FreeSerif Urdu", serif';
-var K_FAM = { body: '"Jameel Noori Nastaleeq"' + K_FALL, quran: '"Muhammadi Quranic Font"' + K_FALL, ar: '"Bahij Uthman Taha"' + K_FALL };
+var K_FAM = { body: '"Jameel Noori Nastaleeq"' + K_FALL, quran: '"Muhammadi Quranic Font"' + K_FALL, ar: '"Bahij Uthman Taha"' + K_FALL, en: '"Crimson Text", Georgia, "Times New Roman", serif', enb: '"Crimson Text SemiBold", "Crimson Text", Georgia, serif', eni: '"Crimson Text Italic", "Crimson Text", Georgia, serif' };
 
 /* ---------- icons ---------- */
 var IC = {
@@ -1287,6 +1287,8 @@ var UR={"royal3": "شاہی تین لکیریں", "mehrab": "محرابی", "rib
 KEEP.forEach(function(k){var d=DESIGNS[k]; if(!d||!d.draw)return; var id='n_'+k; DESIGNS_NEW[id]={d:d.d,draw:d.draw}; DESIGN_NAMES.push([id,UR[k]]);});
 })();
 Object.keys(DESIGNS_NEW).forEach(function (k) { DESIGNS[k] = DESIGNS_NEW[k]; });
+DESIGNS.seerat_rails = { d: { dBg: '#FFFFFF', dClr: '#D5A769', dW: 4, dI: 31 }, draw: function (c, o) { var W = DS.pw, H = DS.ph; c.fillStyle = o.k; c.fillRect(o.i, 0, o.w, H); c.fillRect(W - o.i - o.w, 0, o.w, H); } };
+DESIGN_NAMES.push(['seerat_rails', 'سیرت کی سنہری پٹیاں']);
 var FRAMES = FRAMES0.concat(DESIGN_NAMES);
 
 /* ---------- فریم کے مطابق متن کا علاقہ (اسکین انجن) ---------- */
@@ -5832,12 +5834,12 @@ function hfSlot(hf, which, kind) {
   switch (kind) {
     case 'title': return esc(hfTitle()); case 'doc': return esc($('#docname').value || '');
     case 'date': try { return esc(new Date().toLocaleDateString('ur-PK', { year: 'numeric', month: 'long', day: 'numeric' })); } catch (e) { return esc(new Date().toDateString()); }
-    case 'text': return esc(hf[which + 'Text'] || ''); case 'page': return hfPage(hf); default: return '';
+    case 'text': return esc(hf[which + 'Text'] || '').replace(/[\uFDFA\uFDFB]/g, function (m) { return '<span style="font-family:' + K_FAM.ar.replace(/"/g, '&quot;') + ';font-style:normal;letter-spacing:0">' + m + '</span>'; }); case 'page': return hfPage(hf); default: return '';
   }
 }
 function hfRow(hf, w) {
   var PT = 96 / 72, sl = hf[w], line = hf[w + 'Line'] ? ((w === 'h' ? 'border-bottom' : 'border-top') + ':' + (hf[w + 'LW'] * PT).toFixed(2) + 'px solid ' + hf[w + 'Clr'] + ';' + (w === 'h' ? 'padding-bottom:3px;' : 'padding-top:4px;')) : '';
-  var st = 'direction:rtl;display:flex;justify-content:space-between;gap:8px;align-items:flex-end;white-space:nowrap;font-size:' + (hf[w + 'Size'] * PT).toFixed(2) + 'px;color:' + hf[w + 'Clr'] + ';' + (hf[w + 'Italic'] ? 'font-style:italic;' : '') + (hf[w + 'Bold'] ? 'font-weight:bold;' : '') + line;
+  var st = 'direction:rtl;display:flex;justify-content:space-between;gap:8px;align-items:flex-end;white-space:nowrap;font-size:' + (hf[w + 'Size'] * PT).toFixed(2) + 'px;color:' + hf[w + 'Clr'] + ';' + (hf[w + 'Italic'] ? 'font-style:italic;' : '') + (hf[w + 'Bold'] ? 'font-weight:bold;' : '') + (hf[w + 'LS'] ? 'letter-spacing:' + hf[w + 'LS'] + ';' : '') + line;
   function cell(k, al, fx) { return '<div style="flex:' + fx + ';text-align:' + al + ';overflow:hidden;text-overflow:ellipsis">' + hfSlot(hf, w, k) + '</div>'; }
   return '<div class="hfrow" style="' + st + '">' + cell(sl.r, 'right', 1) + cell(sl.c, 'center', 2) + cell(sl.l, 'left', 1) + '</div>';
 }
@@ -5845,7 +5847,7 @@ function hfRender() {
   var hf = HFv(); hdr.contentEditable = hf.auto ? 'false' : 'true'; ftr.contentEditable = hf.auto ? 'false' : 'true';
   if (!hf.auto) return;
   hdr.innerHTML = hfRow(hf, 'h'); ftr.innerHTML = hfRow(hf, 'f');
-  hdr.style.fontFamily = K_FAM.body; ftr.style.fontFamily = K_FAM.body;
+  var hff = (S.kit && S.kit.on && kEng().ltr) ? K_FAM.eni : K_FAM.body; hdr.style.fontFamily = hff; ftr.style.fontFamily = hff;
 }
 function hfChange() { layout(); onChange(); }
 var HF_SLOTS = [['none', 'خالی'], ['title', 'عنوان'], ['doc', 'دستاویز کا نام'], ['date', 'تاریخ'], ['page', 'صفحہ نمبر'], ['text', 'اپنا متن']];
@@ -5908,6 +5910,7 @@ function kIsArabicBlock(s) {
 function kIsRef(s) { return K_PAREN.test(s) && s.length <= 160; }
 function kIsHeadingLike(s) { if (s.length > 80 || kIsRef(s)) return false; if (K_SENT_END.indexOf(s.charAt(s.length - 1)) >= 0) return false; return !kIsArabicBlock(s); }
 function kWordArabicish(w) {
+  if (/[\uFDFA\uFDFB\uFDF2]/.test(w)) return true;
   var L = w.match(/\p{L}/gu) || []; if (L.length < 2) return false;
   var marks = (w.match(/\p{Mn}/gu) || []).length, ur = 0; L.forEach(function (c) { if (K_URDU_ONLY.indexOf(c) >= 0) ur++; });
   if (ur > 0) return false; return marks / L.length >= 0.3;
@@ -5942,11 +5945,79 @@ var KIT_BAGH = {
     body: { fam: 'body', size: 15.5, color: 'ink', align: 'justify', before: 0, after: 4, lh: 2, indent: 14 }
   }
 };
-var ENGINES = { kitabi: KIT_KITABI, bagh: KIT_BAGH };
+
+var KIT_SEERAT = {
+  name: 'سیرت انداز', desc: 'سفید صفحہ، دونوں کناروں پر سنہری پٹیاں، بھورے نارنجی عنوان، سنہری خطاطی نشان (@E لفظ)، انگریزی کتاب کا Crimson متن',
+  paper: '#FFFFFF', ltr: true, nobism: true, fonts: { ar: 'Bahij Uthman Taha' },
+  need: ['Crimson Text', 'Crimson Text SemiBold', 'Crimson Text Italic', 'Bahij Uthman Taha', 'Jameel Noori Nastaleeq'],
+  frame: { id: 'seerat_rails', color: '#D5A769', w: 4, inset: 31 },
+  hfp: { hdr: true, ftr: true, hf: { auto: true, h: { r: 'none', c: 'text', l: 'none' }, f: { r: 'none', c: 'none', l: 'page' }, hText: 'Seeratul Mujtabaa ﷺ', hFirst: true, fFirst: true, hLine: false, fLine: false, fmt: 'n', dg: 'en', hClr: '#B98B47', fClr: '#B98B47', hItalic: true, fItalic: true, hSize: 10, fSize: 15, hLS: '2.4px', hEdge: 18, fEdge: 14, fDist: 0 } },
+  page: { pw: 436.56, ph: 612.36, mt: 64, mb: 60, ml: 56, mr: 56 },
+  accent: '#984806', gold: '#B98B47', ink: '#111111', arabic: '#984806', inlineAr: '#5A3410', grey: '#4A3C2E',
+  kinds: {
+    emb: { fam: 'body', size: 12, color: 'ink', align: 'center', before: 6, after: 0, lh: 1, indent: 0 },
+    title: { fam: 'enb', size: 25, color: 'accent', align: 'center', before: 2, after: 14, lh: 1.2, indent: 0, ls: '.6px', css: { fontVariant: 'small-caps', borderBottom: '1px solid #C9C0B4', paddingBottom: '9px' } },
+    bism: { fam: 'quran', size: 19, color: 'accent', align: 'center', before: 0, after: 8, lh: 1.8, indent: 0 },
+    head: { fam: 'enb', size: 16.5, color: 'accent', align: 'left', before: 16, after: 6, lh: 1.3, indent: 0 },
+    quran: { fam: 'ar', size: 20, color: 'arabic', align: 'center', before: 12, after: 4, lh: 2, indent: 0 },
+    ar: { fam: 'ar', size: 18, color: 'arabic', align: 'center', before: 8, after: 4, lh: 2, indent: 0 },
+    ref: { fam: 'eni', size: 13, color: 'ink', align: 'center', before: 2, after: 12, lh: 1.45, indent: 0 },
+    body: { fam: 'en', size: 13.2, color: 'ink', align: 'justify', before: 0, after: 8, lh: 1.5, indent: 0 }
+  }
+};
+/* سنہری خطاطی نشان: اصل تصویر ہمارا اپنا بنایا ہوا، متن سے */
+var K_EMB_W = 1000, K_EMB_H = 420;
+function kEmbDraw(txt) {
+  var cv = document.createElement('canvas'); cv.width = K_EMB_W; cv.height = K_EMB_H; var c = cv.getContext('2d'), W = K_EMB_W, H = K_EMB_H;
+  c.clearRect(0, 0, W, H); c.direction = 'rtl'; c.textAlign = 'center'; c.textBaseline = 'alphabetic';
+  var fam = '"Jameel Noori Nastaleeq", "Noto Nastaliq Urdu", "Noto Naskh Arabic", serif', cx = W / 2, cy = H / 2 - 4;
+  function gold(y0, y1) { var g = c.createLinearGradient(0, y0, 0, y1); g.addColorStop(0, '#F3DFAE'); g.addColorStop(.35, '#D2A662'); g.addColorStop(.7, '#A87332'); g.addColorStop(1, '#7A4E16'); return g; }
+  function wordArt(sz, x, by) {
+    c.font = sz + 'px ' + fam;
+    for (var i = 10; i >= 1; i--) { c.fillStyle = 'rgba(' + (122 - i * 2) + ',' + (80 - i) + ',26,' + (.10 + (10 - i) * .022).toFixed(2) + ')'; c.fillText(txt, x + i * .8, by + i * 1.0); }
+    c.fillStyle = gold(by - sz * .85, by + sz * .3); c.fillText(txt, x, by);
+    c.lineWidth = 1.3; c.strokeStyle = 'rgba(255,243,208,.8)'; c.strokeText(txt, x - .5, by - .5);
+  }
+  function diamond(x, y, r) { c.beginPath(); c.moveTo(x, y - r); c.lineTo(x + r, y); c.lineTo(x, y + r); c.lineTo(x - r, y); c.closePath(); c.fill(); }
+  c.font = '200px ' + fam; var w200 = c.measureText(txt).width, R = 178;
+  if (w200 <= 330) {
+    var sz = Math.min(250, Math.floor(200 * (R * 1.5) / w200));
+    var rg = c.createRadialGradient(cx, cy, 10, cx, cy, R); rg.addColorStop(0, '#FFFCF4'); rg.addColorStop(1, '#F6E8C8'); c.fillStyle = rg; c.beginPath(); c.arc(cx, cy, R, 0, 7); c.fill();
+    c.lineWidth = 7; c.strokeStyle = gold(cy - R, cy + R); c.beginPath(); c.arc(cx, cy, R, 0, 7); c.stroke();
+    c.lineWidth = 2; c.strokeStyle = '#C79A55'; c.beginPath(); c.arc(cx, cy, R - 15, 0, 7); c.stroke();
+    c.fillStyle = '#C79A55'; for (var k = 0; k < 48; k++) { var an = k * Math.PI * 2 / 48; c.beginPath(); c.arc(cx + (R - 8) * Math.cos(an), cy + (R - 8) * Math.sin(an), 1.6, 0, 7); c.fill(); }
+    for (var q = 0; q < 8; q++) { var a2 = q * Math.PI / 4 + Math.PI / 8; diamond(cx + (R + 2) * Math.cos(a2), cy + (R + 2) * Math.sin(a2), 7); }
+    wordArt(sz, cx, cy + sz * .30);
+    c.save(); c.fillStyle = '#C79A55'; c.strokeStyle = '#C79A55'; c.lineWidth = 2.5;
+    [-1, 1].forEach(function (d) { var x0 = cx + d * (R + 26), x1 = cx + d * (W * .47); c.beginPath(); c.moveTo(x0, cy); c.lineTo(x1 - d * 14, cy); c.stroke(); c.beginPath(); c.arc(x1, cy, 5, 0, 7); c.fill(); diamond(x0 + d * 16, cy, 5); });
+    c.restore();
+  } else {
+    var sz2 = Math.min(240, Math.floor(200 * (W * .72) / w200)); wordArt(sz2, cx, H * .58);
+    c.save(); c.fillStyle = '#C79A55'; c.strokeStyle = '#C79A55'; var ly = H - 52;
+    c.lineWidth = 3; c.beginPath(); c.moveTo(cx - W * .34, ly); c.lineTo(cx - 26, ly); c.moveTo(cx + 26, ly); c.lineTo(cx + W * .34, ly); c.stroke();
+    diamond(cx, ly, 10); diamond(cx - 30, ly, 4); diamond(cx + 30, ly, 4); c.beginPath(); c.arc(cx - W * .34, ly, 5, 0, 7); c.arc(cx + W * .34, ly, 5, 0, 7); c.fill(); c.restore();
+  }
+  return cv.toDataURL('image/png');
+}
+function kTitleSplit(b) {
+  if (b.querySelector('br,span.kts') || b.textContent.indexOf('|') < 0) return;
+  var parts = b.textContent.split('|'), t1 = parts.shift().trim(), t2 = parts.join('|').trim(); if (!t1 || !t2) return;
+  while (b.firstChild) b.removeChild(b.firstChild);
+  b.appendChild(document.createTextNode(t1)); b.appendChild(document.createElement('br'));
+  var sp = document.createElement('span'); sp.className = 'kts'; sp.style.fontFamily = kFamOf('en'); sp.style.fontSize = '.74em'; sp.textContent = t2; b.appendChild(sp);
+}
+function kEmbMake(b, txt) {
+  while (b.firstChild) b.removeChild(b.firstChild);
+  var im = document.createElement('img'); im.src = kEmbDraw(txt); im.alt = txt; im.setAttribute('data-ktxt', txt);
+  im.style.width = '380px'; im.style.height = (380 * K_EMB_H / K_EMB_W).toFixed(1) + 'px'; im.style.maxWidth = '100%'; im.style.display = 'inline-block';
+  b.appendChild(im); b.setAttribute('data-ktxt', txt);
+}
+function kEmbRedraw() { ed.querySelectorAll('img[data-ktxt]').forEach(function (im) { im.src = kEmbDraw(im.getAttribute('data-ktxt')); }); }
+var ENGINES = { kitabi: KIT_KITABI, bagh: KIT_BAGH, seerat: KIT_SEERAT };
 KIT_KITABI.name = 'کتابی انجن'; KIT_KITABI.desc = 'جمیل نوری نستعلیق، عربی/آیت کے الگ فونٹ، سرخ عنوان، ہیڈر اور صفحہ نمبر'; KIT_KITABI.paper = '#ffffff'; KIT_KITABI.gold = '#E01010';
 function kEng() { return ENGINES[S.kit && S.kit.eng] || KIT_KITABI; }
-var K_CSSKEYS = ['borderTop', 'borderBottom', 'borderInlineStart', 'paddingInlineStart', 'paddingBottom', 'padding', 'background', 'borderRadius'];
-var K_NAMES = { title: 'عنوان', head: 'ذیلی عنوان', body: 'متن', ar: 'عربی عبارت', quran: 'آیت', ref: 'حوالہ' };
+var K_CSSKEYS = ['borderTop', 'borderBottom', 'borderInlineStart', 'paddingInlineStart', 'paddingBottom', 'padding', 'background', 'borderRadius', 'fontVariant'];
+var K_NAMES = { emb: 'خطاطی نشان', title: 'عنوان', head: 'ذیلی عنوان', body: 'متن', ar: 'عربی عبارت', quran: 'آیت', ref: 'حوالہ' };
 var kSnap = null;
 function kBlocks() {
   return Array.prototype.filter.call(ed.children, function (c) { return /^(P|DIV|H[1-6]|BLOCKQUOTE|PRE)$/.test(c.tagName) && !c.classList.contains('box') && !c.querySelector('img,table') && c.textContent.replace(/\s+/g, '').length; });
@@ -5957,8 +6028,8 @@ function kStyle(b, kind) {
   K_CSSKEYS.forEach(function (c) { b.style[c] = ''; }); if (k.css) Object.keys(k.css).forEach(function (c) { b.style[c] = k.css[c]; });
   b.style.fontFamily = kFamOf(k.fam); b.style.fontSize = (k.size * PX).toFixed(2) + 'px'; b.style.color = kEng()[k.color];
   b.style.textAlign = k.align; b.style.marginTop = (k.before * PX).toFixed(2) + 'px'; b.style.marginBottom = (k.after * PX).toFixed(2) + 'px';
-  b.style.lineHeight = String(k.lh); b.style.wordSpacing = (kind === 'body' || kind === 'ar' || kind === 'quran') ? '2.67px' : ''; b.style.textIndent = k.indent ? (k.indent * PX).toFixed(2) + 'px' : '0'; b.style.fontWeight = 'normal'; b.style.fontStyle = 'normal'; b.style.letterSpacing = k.ls || '';
-  b.setAttribute('data-kk', kind); if (/[؀-ۿ]/.test(b.textContent)) b.setAttribute('dir', 'rtl');
+  b.style.lineHeight = String(k.lh); b.style.wordSpacing = kEng().ltr ? '' : ((kind === 'body' || kind === 'ar' || kind === 'quran') ? '2.67px' : ''); b.style.textIndent = k.indent ? (k.indent * PX).toFixed(2) + 'px' : '0'; b.style.fontWeight = 'normal'; b.style.fontStyle = 'normal'; b.style.letterSpacing = k.ls || '';
+  b.setAttribute('data-kk', kind); if (kEng().ltr) b.setAttribute('dir', (kind === 'ar' || kind === 'quran' || kind === 'bism') ? 'rtl' : 'ltr'); else if (/[؀-ۿ]/.test(b.textContent)) b.setAttribute('dir', 'rtl');
 }
 function kUnwrapAr(b) { b.querySelectorAll('span.kar').forEach(function (s) { var p = s.parentNode; while (s.firstChild) p.insertBefore(s.firstChild, s); p.removeChild(s); p.normalize(); }); }
 function kWrapAr(b) {
@@ -5972,7 +6043,7 @@ function kWrapAr(b) {
     if (!runs.some(function (r) { return r.ar; })) return;
     var frag = document.createDocumentFragment();
     runs.forEach(function (r) {
-      if (r.ar) { var m = r.t.match(/^(\s*)([\s\S]*?)(\s*)$/); if (m[1]) frag.appendChild(document.createTextNode(m[1])); var s = el('span', { class: 'kar' }); s.style.fontFamily = kFamOf('ar'); s.style.color = kEng().arabic; s.textContent = m[2]; frag.appendChild(s); if (m[3]) frag.appendChild(document.createTextNode(m[3])); }
+      if (r.ar) { var m = r.t.match(/^(\s*)([\s\S]*?)(\s*)$/); if (m[1]) frag.appendChild(document.createTextNode(m[1])); var s = el('span', { class: 'kar' }); s.style.fontFamily = kFamOf('ar'); s.style.color = kEng().inlineAr || kEng().arabic; s.textContent = m[2]; frag.appendChild(s); if (m[3]) frag.appendChild(document.createTextNode(m[3])); }
       else frag.appendChild(document.createTextNode(r.t));
     });
     t.parentNode.replaceChild(frag, t);
@@ -5981,11 +6052,11 @@ function kWrapAr(b) {
 function kClassify(blocks) {
   var items = [], titleTaken = false, n = blocks.length;
   blocks.forEach(function (b, idx) {
-    var ln = b.textContent.replace(/\s+/g, ' ').trim(), kind, m = /^@([THAQRP])\s+/.exec(ln);
+    var ln = b.textContent.replace(/\s+/g, ' ').trim(), kind, m = /^@([THAQRPE])\s+/.exec(ln);
     if (b.getAttribute('data-kko') === '1' && K_NAMES[b.getAttribute('data-kk')]) kind = b.getAttribute('data-kk');
     else if (m) {
-      kind = { T: 'title', H: 'head', A: 'ar', Q: 'quran', R: 'ref', P: 'body' }[m[1]]; ln = ln.slice(m[0].length);
-      var tn = document.createTreeWalker(b, NodeFilter.SHOW_TEXT).nextNode(); if (tn) tn.nodeValue = tn.nodeValue.replace(/^\s*@[THAQRP]\s+/, '');
+      kind = { T: 'title', H: 'head', A: 'ar', Q: 'quran', R: 'ref', P: 'body', E: 'emb' }[m[1]]; ln = ln.slice(m[0].length);
+      var tn = document.createTreeWalker(b, NodeFilter.SHOW_TEXT).nextNode(); if (tn) tn.nodeValue = tn.nodeValue.replace(/^\s*@[THAQRPE]\s+/, '');
       if (kind === 'title') titleTaken = true;
     } else {
       var prev = items.length ? items[items.length - 1].kind : null;
@@ -6010,7 +6081,7 @@ var engStack = [], engPtr = 0;
 function engPush(before) { var after = kState(); engStack.length = engPtr; engStack.push({ b: before, a: after }); engPtr = engStack.length; if (engStack.length > 30) { engStack.shift(); engPtr--; } }
 function engUndo() { var e = engStack[engPtr - 1]; if (e && kSig() === e.a.sig) { kPut(e.b); engPtr--; return true; } return false; }
 function engRedo() { var e = engStack[engPtr]; if (e && kSig() === e.b.sig) { kPut(e.a); engPtr++; return true; } return false; }
-var K_FONTS = [['Jameel Noori Nastaleeq', 'fonts/jameel.woff', 'jameel'], ['Muhammadi Quranic Font', 'fonts/quran.woff', 'quran'], ['Bahij Uthman Taha', 'fonts/bahij.woff', 'bahij'], ['Adobe Naskh Medium', 'fonts/adobe.woff', 'adobe']];
+var K_FONTS = [['Jameel Noori Nastaleeq', 'fonts/jameel.woff', 'jameel'], ['Muhammadi Quranic Font', 'fonts/quran.woff', 'quran'], ['Bahij Uthman Taha', 'fonts/bahij.woff', 'bahij'], ['Adobe Naskh Medium', 'fonts/adobe.woff', 'adobe'], ['Crimson Text', 'fonts/crimson.woff', 'crimson'], ['Crimson Text SemiBold', 'fonts/crimsonsb.woff', 'crimsonsb'], ['Crimson Text Italic', 'fonts/crimsoni.woff', 'crimsoni']];
 var kFP = {}, K_NEED = ['Jameel Noori Nastaleeq', 'Muhammadi Quranic Font', 'Bahij Uthman Taha'];
 function kFontOne(f) {
   if (kFP[f[0]]) return kFP[f[0]];
@@ -6038,11 +6109,13 @@ function kitApply() {
   var items = kClassify(kBlocks());
   S.size = 'custom'; S.pw = Math.round(P.pw * PX * 100) / 100; S.ph = Math.round(P.ph * PX * 100) / 100; S.orient = 'p';
   S.mt = P.mt * PX; S.mb = P.mb * PX; S.ml = P.ml * PX; S.mr = P.mr * PX; S.paper = kEng().paper || '#ffffff'; S.pbg = 'none';
+  var FR = kEng().frame; if (FR) { S.frame = FR.id; S.fcolor = FR.color; S.fwidth = FR.w; S.finset = FR.inset; S.cols = 1; } else if (S.frame === 'seerat_rails') S.frame = 'none';
   items.forEach(function (it) {
     kStyle(it.b, it.kind);
-    if (it.kind === 'body') kWrapAr(it.b); else kUnwrapAr(it.b);
+    if (it.kind === 'emb') { kEmbMake(it.b, it.text); kStyle(it.b, 'emb'); }
+    else if (it.kind === 'body' || (kEng().ltr && (it.kind === 'head' || it.kind === 'ref' || it.kind === 'title'))) { if (kEng().ltr && it.kind === 'title') kTitleSplit(it.b); kWrapAr(it.b); } else kUnwrapAr(it.b);
   });
-  if (S.kit.bism && items.length) {
+  if (S.kit.bism && !kEng().nobism && items.length) {
     var firstAr = items.filter(function (i) { return i.kind === 'ar' || i.kind === 'quran'; })[0], idx0 = items.indexOf(firstAr);
     if (!(firstAr && /بِ?سْ?مِ/.test(firstAr.text) && idx0 < 2)) {
       var bm = document.createElement('p'); bm.textContent = 'بِسْمِ اللَّهِ الرَّحْمَنِ الرَّحِيمِ'; bm.setAttribute('data-kauto', '1'); kStyle(bm, 'bism');
@@ -6052,8 +6125,8 @@ function kitApply() {
   if (kEng().kinds.orn) { var ti = items.filter(function (i) { return i.kind === 'title'; })[0]; if (ti) { var og = document.createElement('p'); og.textContent = '───  ◆  ───'; og.setAttribute('data-kauto', '1'); kStyle(og, 'orn'); ed.insertBefore(og, ti.b.nextSibling); } }
   hfPreset(kEng().hfp || HF_PRESETS[0][1]);
   S.lineSplit = true; S.kit.on = true; S.kit.prev = prev0; layout(); onChange(); engPush(before); refreshPanel();
-  var ef = kEng().fonts ? Object.keys(kEng().fonts).map(function (k) { return kEng().fonts[k]; }) : [];
-  kFontLoad(K_NEED.concat(ef)).then(function (ok) { if (ok) layout(); else toast('فونٹ لوڈ نہیں ہو سکے، عام فونٹ استعمال ہو رہے ہیں'); });
+  var ef = kEng().fonts ? Object.keys(kEng().fonts).map(function (k) { return kEng().fonts[k]; }) : []; if (kEng().need) ef = ef.concat(kEng().need);
+  kFontLoad(K_NEED.concat(ef)).then(function (ok) { if (ok) { kEmbRedraw(); layout(); } else toast('فونٹ لوڈ نہیں ہو سکے، عام فونٹ استعمال ہو رہے ہیں'); });
   toast(kEng().name + ' لگ گیا');
 }
 function kitOff() {
@@ -6108,7 +6181,7 @@ function enginePanel(b) {
 }
 
 A.lineSplit = function () { S.lineSplit = !S.lineSplit; layout(); onChange(); refreshPanel(); };
-A.engineKitabi = function () { if (S.kit.on) kitOff(); else { S.kit.eng = 'kitabi'; kitApply(); } }; A.engine_bagh = function () { if (S.kit.on) kitOff(); else { S.kit.eng = 'bagh'; kitApply(); } }; A.engineReapply = kitApply; A.engineRestore = kitOff; A.engineOpen = function () { curPanel = null; openPanel('engine'); };
+A.engineKitabi = function () { if (S.kit.on) kitOff(); else { S.kit.eng = 'kitabi'; kitApply(); } }; A.engine_bagh = function () { if (S.kit.on) kitOff(); else { S.kit.eng = 'bagh'; kitApply(); } }; A.engine_seerat = function () { if (S.kit.on) kitOff(); else { S.kit.eng = 'seerat'; kitApply(); } }; A.engineReapply = kitApply; A.engineRestore = kitOff; A.engineOpen = function () { curPanel = null; openPanel('engine'); };
 window.QK = { setFont: setFont, openP: function (k) { curPanel = null; openPanel(k); }, collectWords: function () { var z = sheet.style.zoom; sheet.style.zoom = 1; var r = nrCollectWords(sheet.getBoundingClientRect()); sheet.style.zoom = z; return r; }, nrBoxesSvg: nrBoxesSvg, nrSvgImage: nrSvgImage, collectBoxes: function () { return nrCollectBoxes(sheet.getBoundingClientRect()); }, S: S, A: A, scanFrame: scanFrame, ufAdd: ufAdd, renderPages: renderPages, dbPut: dbPut, dbAll: dbAll, designThumb: designThumb, FRAMES: FRAMES, DESIGNS: DESIGNS, _setDL: function (d) { DL = d; }, buildDocx: buildDocx, buildPdf: buildPdf, zipStore: zipStore, S: S, layout: layout, A: A, clean: function () { return cleanHTML(ed); }, MENUS: MENUS, dims: dims, getK: getK, importFonts: importFonts, customFonts: customFonts, applyFrame: applyFrame };
 /* ---------- phone Back button closes only the open layer (panel / menu / dialog) ---------- */
 (function () {
