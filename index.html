@@ -416,7 +416,7 @@ var BUILTIN = ['FreeSerif Urdu'];
 var customFonts = {};   /* family -> {faces:[...records]} */
 var FALLBACK = '"FreeSerif Urdu", serif';
 var K_FALL = ', "Noto Nastaliq Urdu", "Noto Naskh Arabic", "FreeSerif Urdu", serif';
-var K_FAM = { body: '"Jameel Noori Nastaleeq"' + K_FALL, quran: '"Muhammadi Quranic Font"' + K_FALL, ar: '"Bahij Uthman Taha"' + K_FALL, en: '"Linux Libertine O", "Crimson Text", Georgia, "Times New Roman", serif', enb: '"Linux Libertine O Bold", "Linux Libertine O", "Crimson Text SemiBold", Georgia, serif', eni: '"Linux Libertine O Italic", "Linux Libertine O", "Crimson Text Italic", Georgia, serif', pg: '"Edwardian Script ITC", "Linux Libertine O Italic", Georgia, serif', hafs: '"KFGQPC HAFS Uthmanic", "Bahij Uthman Taha", "Traditional Arabic", serif', cal: '"DecoType Thuluth II", "DecoType Naskh Swashes", "Jameel Noori Nastaleeq", serif' };
+var K_FAM = { body: '"Jameel Noori Nastaleeq"' + K_FALL, quran: '"Muhammadi Quranic Font"' + K_FALL, ar: '"Bahij Uthman Taha"' + K_FALL, en: '"Linux Libertine O", "Crimson Text", Georgia, "Times New Roman", serif', enb: '"Linux Libertine O Bold", "Linux Libertine O", "Crimson Text SemiBold", Georgia, serif', eni: '"Linux Libertine O Italic", "Linux Libertine O", "Crimson Text Italic", Georgia, serif', pg: '"Edwardian Script ITC", "Linux Libertine O Italic", Georgia, serif', dur: '"Durood Calligraphy", "Bahij Uthman Taha", serif', hafs: '"Durood Calligraphy", "KFGQPC HAFS Uthmanic", "Bahij Uthman Taha", "Traditional Arabic", serif', cal: '"DecoType Thuluth II", "DecoType Naskh Swashes", "Jameel Noori Nastaleeq", serif' };
 
 /* ---------- icons ---------- */
 var IC = {
@@ -5834,7 +5834,7 @@ function hfSlot(hf, which, kind) {
   switch (kind) {
     case 'title': return esc(hfTitle()); case 'doc': return esc($('#docname').value || '');
     case 'date': try { return esc(new Date().toLocaleDateString('ur-PK', { year: 'numeric', month: 'long', day: 'numeric' })); } catch (e) { return esc(new Date().toDateString()); }
-    case 'text': return esc(hf[which + 'Text'] || '').replace(/[\uFDFA\uFDFB]/g, function (m) { return '<span style="font-family:' + K_FAM.ar.replace(/"/g, '&quot;') + ';font-style:normal;letter-spacing:0">' + m + '</span>'; }); case 'page': if (S.kit && S.kit.on && kEng().ltr) return '<span style="font-family:' + K_FAM.pg.replace(/"/g, '&quot;') + ';font-style:normal;font-size:1.5em;letter-spacing:0;line-height:1">' + hfPage(hf) + '</span>'; return hfPage(hf); default: return '';
+    case 'text': return esc(hf[which + 'Text'] || '').replace(/[\uFDFA\uFDFB]/g, function (m) { return '<span style="font-family:' + ((S.kit && S.kit.on && kEng().ltr) ? K_FAM.dur : K_FAM.ar).replace(/"/g, '&quot;') + ';font-style:normal;letter-spacing:0' + ((S.kit && S.kit.on && kEng().ltr && m === '\uFDFA') ? ';font-size:.8em;line-height:1' : '') + '">' + m + '</span>'; }); case 'page': if (S.kit && S.kit.on && kEng().ltr) return '<span style="font-family:' + K_FAM.pg.replace(/"/g, '&quot;') + ';font-style:normal;font-size:1.5em;letter-spacing:0;line-height:1">' + hfPage(hf) + '</span>'; return hfPage(hf); default: return '';
   }
 }
 function hfRow(hf, w) {
@@ -5949,7 +5949,7 @@ var KIT_BAGH = {
 var KIT_SEERAT = {
   name: 'سیرت انداز', desc: 'سفید صفحہ، دونوں کناروں پر سنہری پٹیاں، بھورے نارنجی عنوان، سنہری خطاطی نشان (@E لفظ)، Linux Libertine انگریزی متن، HAFS آیات، Edwardian صفحہ نمبر',
   paper: '#FFFFFF', ltr: true, nobism: true, fonts: { ar: 'KFGQPC HAFS Uthmanic' },
-  need: ['Linux Libertine O', 'Linux Libertine O Bold', 'Linux Libertine O Italic', 'Edwardian Script ITC', 'KFGQPC HAFS Uthmanic', 'DecoType Thuluth II', 'DecoType Naskh Swashes', 'Bahij Uthman Taha', 'Jameel Noori Nastaleeq'],
+  need: ['Linux Libertine O', 'Linux Libertine O Bold', 'Linux Libertine O Italic', 'Edwardian Script ITC', 'KFGQPC HAFS Uthmanic', 'DecoType Thuluth II', 'DecoType Naskh Swashes', 'Durood Calligraphy', 'Bahij Uthman Taha', 'Jameel Noori Nastaleeq'],
   frame: { id: 'seerat_rails', color: '#D5A769', w: 4, inset: 31 },
   hfp: { hdr: true, ftr: true, hf: { auto: true, h: { r: 'none', c: 'text', l: 'none' }, f: { r: 'none', c: 'none', l: 'page' }, hText: 'Seeratul Mujtabaa ﷺ', hFirst: true, fFirst: true, hLine: false, fLine: false, fmt: 'n', dg: 'en', hClr: '#B98B47', fClr: '#B98B47', hItalic: true, fItalic: true, hSize: 10, fSize: 15, hLS: '2.4px', hEdge: 18, fEdge: 14, fDist: 0 } },
   page: { pw: 436.56, ph: 612.36, mt: 64, mb: 60, ml: 56, mr: 56 },
@@ -6043,7 +6043,7 @@ function kWrapAr(b) {
     if (!runs.some(function (r) { return r.ar; })) return;
     var frag = document.createDocumentFragment();
     runs.forEach(function (r) {
-      if (r.ar) { var m = r.t.match(/^(\s*)([\s\S]*?)(\s*)$/); if (m[1]) frag.appendChild(document.createTextNode(m[1])); var s = el('span', { class: 'kar' }); s.style.fontFamily = kFamOf('ar'); s.style.color = kEng().inlineAr || kEng().arabic; s.textContent = m[2]; frag.appendChild(s); if (m[3]) frag.appendChild(document.createTextNode(m[3])); }
+      if (r.ar) { var m = r.t.match(/^(\s*)([\s\S]*?)(\s*)$/); if (m[1]) frag.appendChild(document.createTextNode(m[1])); var s = el('span', { class: 'kar' }); s.style.fontFamily = kFamOf('ar'); s.style.color = kEng().inlineAr || kEng().arabic; var dm = kEng().ltr && m[2].match(/^\uFDFA([^\uFDFA\u0600-\u06FF]*)$/); s.textContent = dm ? '\uFDFA' : m[2]; if (dm) { s.style.fontFamily = K_FAM.dur; s.style.fontSize = '.8em'; s.style.lineHeight = '1'; s.style.color = kEng().ink || ''; } frag.appendChild(s); if (dm && dm[1]) frag.appendChild(document.createTextNode(dm[1])); if (m[3]) frag.appendChild(document.createTextNode(m[3])); }
       else frag.appendChild(document.createTextNode(r.t));
     });
     t.parentNode.replaceChild(frag, t);
@@ -6081,7 +6081,7 @@ var engStack = [], engPtr = 0;
 function engPush(before) { var after = kState(); engStack.length = engPtr; engStack.push({ b: before, a: after }); engPtr = engStack.length; if (engStack.length > 30) { engStack.shift(); engPtr--; } }
 function engUndo() { var e = engStack[engPtr - 1]; if (e && kSig() === e.a.sig) { kPut(e.b); engPtr--; return true; } return false; }
 function engRedo() { var e = engStack[engPtr]; if (e && kSig() === e.b.sig) { kPut(e.a); engPtr++; return true; } return false; }
-var K_FONTS = [['Jameel Noori Nastaleeq', 'fonts/jameel.woff', 'jameel'], ['Muhammadi Quranic Font', 'fonts/quran.woff', 'quran'], ['Bahij Uthman Taha', 'fonts/bahij.woff', 'bahij'], ['Adobe Naskh Medium', 'fonts/adobe.woff', 'adobe'], ['Crimson Text', 'fonts/crimson.woff', 'crimson'], ['Crimson Text SemiBold', 'fonts/crimsonsb.woff', 'crimsonsb'], ['Crimson Text Italic', 'fonts/crimsoni.woff', 'crimsoni'], ['Linux Libertine O', 'fonts/lib.woff', 'lib'], ['Linux Libertine O Bold', 'fonts/libb.woff', 'libb'], ['Linux Libertine O Italic', 'fonts/libi.woff', 'libi'], ['Edwardian Script ITC', 'fonts/edward.woff', 'edward'], ['KFGQPC HAFS Uthmanic', 'fonts/hafs.woff', 'hafs'], ['DecoType Thuluth II', 'fonts/thuluth.woff', 'thuluth'], ['DecoType Naskh Swashes', 'fonts/swash.woff', 'swash']];
+var K_FONTS = [['Jameel Noori Nastaleeq', 'fonts/jameel.woff', 'jameel'], ['Muhammadi Quranic Font', 'fonts/quran.woff', 'quran'], ['Bahij Uthman Taha', 'fonts/bahij.woff', 'bahij'], ['Adobe Naskh Medium', 'fonts/adobe.woff', 'adobe'], ['Crimson Text', 'fonts/crimson.woff', 'crimson'], ['Crimson Text SemiBold', 'fonts/crimsonsb.woff', 'crimsonsb'], ['Crimson Text Italic', 'fonts/crimsoni.woff', 'crimsoni'], ['Linux Libertine O', 'fonts/lib.woff', 'lib'], ['Linux Libertine O Bold', 'fonts/libb.woff', 'libb'], ['Linux Libertine O Italic', 'fonts/libi.woff', 'libi'], ['Edwardian Script ITC', 'fonts/edward.woff', 'edward'], ['KFGQPC HAFS Uthmanic', 'fonts/hafs.woff', 'hafs'], ['DecoType Thuluth II', 'fonts/thuluth.woff', 'thuluth'], ['DecoType Naskh Swashes', 'fonts/swash.woff', 'swash'], ['Durood Calligraphy', 'fonts/durood.woff', 'durood']];
 var kFP = {}, K_NEED = ['Jameel Noori Nastaleeq', 'Muhammadi Quranic Font', 'Bahij Uthman Taha'];
 function kFontOne(f) {
   if (kFP[f[0]]) return kFP[f[0]];
